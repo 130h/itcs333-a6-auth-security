@@ -3,3 +3,4 @@ vendor/
 .DS_Store
 *.log
 *.sqlite
+.phpunit.result.cache
