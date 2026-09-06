@@ -1,0 +1,11 @@
+{
+  "name": "itcs333/a6-tests",
+  "description": "Autograder for ITCS333 A6 (Auth & Security). Do not modify.",
+  "type": "project",
+  "require-dev": {
+    "phpunit/phpunit": "^11.5"
+  },
+  "config": {
+    "process-timeout": 0
+  }
+}
