@@ -36,7 +36,7 @@ src/csrf.php          # CSRF token helpers (you implement)
 | 7 | Passwords never returned in responses | 10 |
 
 ## How to work
-Fork → enable Actions → clone → implement the pages → push → submit fork URL in Blackboard (Sunday 23:59, Week 12).
+Fork → enable Actions → clone → implement the pages → push → submit fork URL in Blackboard.
 
 ## Run the tests locally
 ```bash
