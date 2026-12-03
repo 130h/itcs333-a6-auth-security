@@ -1,21 +1,52 @@
 <?php
-declare(strict_types=1);
-// ITCS333 A6 starter — login page. See README rubric.
-require_once __DIR__ . '/../src/users.php';
 require_once __DIR__ . '/../src/csrf.php';
-session_start();
+require_once __DIR__ . '/../src/auth_store.php';
 
-// TODO: on POST validate CSRF, verify credentials (password_verify),
-//       REGENERATE the session id, store the user id in the session,
-//       then redirect to dashboard.php. On GET render the form (CSRF field).
+csrf_start_session();
+$message = "";
+
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+
+    // 1. CSRF check first
+    if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+        http_response_code(403);
+        echo "Invalid CSRF token";
+        exit;
+    }
+
+    $username = $_POST['username'] ?? '';
+    $password = $_POST['password'] ?? '';
+
+    $user = null;
+    if (is_string($username) && is_string($password) && !empty($username) && !empty($password)) {
+        $user = auth_find_user($username);
+    }
+
+    // 2. password_verify compares the typed password with the stored hash
+    if ($user && password_verify($password, $user[AUTH_HASH_COLUMN])) {
+        // 3. New session id after login (prevents session fixation)
+        session_regenerate_id(true);
+        $_SESSION['user_id'] = $user['id'];
+        $_SESSION['username'] = $user['username'];
+        header("Location: dashboard.php");
+        exit;
+    }
+
+    http_response_code(401);
+    $message = "Invalid username or password!";
+}
 ?>
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Login</title></head>
+<html>
 <body>
-  <h1>Login</h1>
-  <form method="post" action="login.php">
-    <label>Username <input name="username" required></label><br>
-    <label>Password <input type="password" name="password" required></label><br>
-    <button type="submit">Login</button>
-  </form>
-</body></html>
+    <h1>Login | Sign in</h1>
+    <form method="POST" action="">
+        <?php echo csrf_field(); ?>
+        Username: <input type="text" name="username"><br/>
+        Password: <input type="password" name="password"><br/>
+        <button type="submit">Login</button>
+    </form>
+    <?php echo htmlspecialchars($message); ?>
+</body>
+</html>
+

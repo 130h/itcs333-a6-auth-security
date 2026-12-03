@@ -1,25 +1,36 @@
 <?php
-declare(strict_types=1);
+// CSRF token helpers: the token lives in the server-side session and is
+// sent back by the browser inside a hidden form field.
 
-/**
- * ITCS333 A6 starter — implement CSRF token helpers.
- * A token is stored in the session and required on state-changing POSTs.
- */
-
-function csrf_token(): string
+function csrf_start_session()
 {
-    // TODO: return the session's CSRF token, generating one if absent
-    if (session_status() !== PHP_SESSION_ACTIVE) {
+    if (session_status() === PHP_SESSION_NONE) {
         session_start();
     }
-    return '';
 }
 
-function csrf_validate(?string $token): bool
+// Returns the current token (creates one the first time)
+function csrf_token()
 {
-    // TODO: return true when $token matches the session's token
-    if (session_status() !== PHP_SESSION_ACTIVE) {
-        session_start();
+    csrf_start_session();
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
     }
-    return false;
+    return $_SESSION['csrf_token'];
+}
+
+// Hidden input to put inside every POST form
+function csrf_field()
+{
+    return '<input type="hidden" name="csrf_token" value="'
+        . htmlspecialchars(csrf_token(), ENT_QUOTES) . '">';
+}
+
+// True only if the submitted token equals the one stored in the session
+function csrf_verify($token)
+{
+    csrf_start_session();
+    return isset($_SESSION['csrf_token'])
+        && is_string($token)
+        && hash_equals($_SESSION['csrf_token'], $token);
 }
