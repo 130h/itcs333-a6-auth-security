@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../src/csrf.php';
-require_once __DIR__ . '/../src/auth_store.php';
+require_once __DIR__ . '/../src/users.php';
 
 csrf_start_session();
 $message = "";
@@ -19,11 +19,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     $user = null;
     if (is_string($username) && is_string($password) && !empty($username) && !empty($password)) {
-        $user = auth_find_user($username);
+        $user = user_find($username);
     }
 
     // 2. password_verify compares the typed password with the stored hash
-    if ($user && password_verify($password, $user[AUTH_HASH_COLUMN])) {
+    if ($user && password_verify($password, $user['password_hash'])) {
         // 3. New session id after login (prevents session fixation)
         session_regenerate_id(true);
         $_SESSION['user_id'] = $user['id'];

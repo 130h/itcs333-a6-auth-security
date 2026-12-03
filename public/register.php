@@ -1,22 +1,22 @@
 <?php
 require_once __DIR__ . '/../src/csrf.php';
-require_once __DIR__ . '/../src/auth_store.php';
- 
+require_once __DIR__ . '/../src/users.php';
+
 csrf_start_session();
 $message = "";
- 
+
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
- 
+
     // 1. CSRF: POST without a valid token is rejected
     if (!csrf_verify($_POST['csrf_token'] ?? null)) {
         http_response_code(403);
         echo "Invalid CSRF token";
         exit;
     }
- 
+
     $username = $_POST['username'] ?? '';
     $password = $_POST['password'] ?? '';
- 
+
     // 2. Validation (empty / strlen / preg_match as in the lectures)
     if (empty($username) || empty($password)) {
         http_response_code(422);
@@ -27,15 +27,17 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     } else if (!is_string($password) || strlen($password) < 8) {
         http_response_code(422);
         $message = "Password must be at least 8 characters";
-    } else if (auth_find_user($username)) {
+    } else if (user_find($username)) {
         http_response_code(409);
         $message = "Username already taken";
     } else {
-        // 3. Store ONLY the hash, never the plain password
-        $hash = password_hash($password, PASSWORD_DEFAULT);
-        auth_create_user($username, $hash);
-        header("Location: login.php");
-        exit;
+        // 3. users.php stores ONLY password_hash() of the password (never plaintext)
+        if (user_create($username, $password)) {
+            header("Location: login.php");
+            exit;
+        }
+        http_response_code(409);
+        $message = "Username already taken";
     }
 }
 ?>
@@ -52,5 +54,3 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     <?php echo htmlspecialchars($message); ?>
 </body>
 </html>
- 
-
